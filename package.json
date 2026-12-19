@@ -26,7 +26,7 @@
 		"fmt:check": "dprint check",
 		"typecheck": "bun check",
 		"typecheck:test": "bun check -p tsconfig.test.json",
-		"test": "bun test --coverage --coverage-reporter=text --coverage-reporter=lcov",
+		"test": "bun test --coverage-reporter=text --coverage-reporter=lcov",
 		"test:watch": "bun test --watch --coverage"
 	},
 	"dependencies": {
