@@ -24,8 +24,8 @@
 		"build": "tsc",
 		"fmt": "dprint fmt",
 		"fmt:check": "dprint check",
-		"typecheck": "tsc --noEmit",
-		"typecheck:test": "tsc -p tsconfig.test.json",
+		"typecheck": "bun check",
+		"typecheck:test": "bun check -p tsconfig.test.json",
 		"test": "bun test --coverage --coverage-reporter=text --coverage-reporter=lcov",
 		"test:watch": "bun test --watch --coverage"
 	},
