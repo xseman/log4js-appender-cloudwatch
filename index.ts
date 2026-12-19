@@ -1,5 +1,6 @@
 import {
 	CloudWatchLogs,
+	type CloudWatchLogsClientConfig,
 	type CreateLogStreamRequest,
 	type InputLogEvent,
 	ResourceAlreadyExistsException,
@@ -8,22 +9,12 @@ import {
 } from "@aws-sdk/client-cloudwatch-logs";
 import { layout as jsonLayout } from "log4js-layout-json";
 
-import type {
-	RegionInputConfig,
-} from "@smithy/config-resolver/dist-types/regionConfig/resolveRegionConfig";
-import type {
-	AwsCredentialIdentity,
-} from "@smithy/types/dist-types/identity/awsCredentialIdentity";
 import type log4js from "log4js";
 
-export interface Config extends
-	CreateLogStreamRequest,
-	Pick<RegionInputConfig, "region">,
-	Pick<
-		AwsCredentialIdentity,
-		"accessKeyId" | "secretAccessKey" | "sessionToken"
-	>
-{
+export interface Config extends CreateLogStreamRequest, Pick<CloudWatchLogsClientConfig, "region"> {
+	accessKeyId: string;
+	secretAccessKey: string;
+	sessionToken?: string;
 	/**
 	 * defaults to http://npm.im/log4js-layout-json
 	 */
