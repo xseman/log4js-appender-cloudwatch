@@ -58,7 +58,7 @@ jobs:
 
             - name: Coverage report
               if: (github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--')) || github.event_name == 'workflow_dispatch'
-              uses: xseman/coverage@v0.4.0
+              uses: xseman/coverage@v0.4.1
               with:
                   pull-request-number: ${{ github.event.pull_request.number || github.event.inputs.pr_number }}
                   update-comment-marker: "<!-- coverage-reporter-log4js-appender-cloudwatch -->"
