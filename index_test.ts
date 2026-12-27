@@ -72,6 +72,28 @@ describe("LogBuffer", () => {
 		expect(released[1]).toEqual([{ message: "next batch", timestamp: 123 }]);
 	});
 
+	test("should start a new batch before the size exceeds 1,048,576 bytes", () => {
+		const released: Array<InputLogEvent[]> = [];
+		const logbuffer = new LogBuffer(logbufferConfig, (logs) => released.push(logs));
+		// NOTE: "é" has 2 bytes in UTF-8, two events with 26 bytes of overhead fill the batch
+		const halfBatch = "é".repeat((1_048_576 / 2 - 26) / 2);
+
+		logbuffer.push(halfBatch);
+		logbuffer.push(halfBatch);
+		expect(released).toHaveLength(0);
+
+		logbuffer.push("next batch", 123);
+		expect(released).toHaveLength(1);
+		expect(released[0]).toHaveLength(2);
+
+		logbuffer.push(halfBatch);
+		expect(released).toHaveLength(1);
+
+		logbuffer.release();
+		expect(released[1]).toHaveLength(2);
+		expect(released[1][0]).toEqual({ message: "next batch", timestamp: 123 });
+	});
+
 	test("should release logs when buffer timeout is reached", async () => {
 		const released: Array<InputLogEvent[]> = [];
 		const logbuffer = new LogBuffer(logbufferConfig, (logs) => released.push(logs));

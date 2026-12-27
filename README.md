@@ -131,8 +131,9 @@ _Required_\
 Type: `number`
 
 Maximum number of log events to include in a single batch when sending. Once the
-batch size is reached, it will be sent to CloudWatch. Values above 10,000 are
-capped at the [CloudWatch limit of 10,000 events per request](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutLogEvents.html).
+batch size is reached, it will be sent to CloudWatch. A batch is sent earlier
+when it reaches the [CloudWatch limit](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutLogEvents.html)
+of 10,000 events or 1,048,576 bytes per request.
 
 ### bufferTimeout
 
