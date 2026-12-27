@@ -39,11 +39,16 @@ export interface Config extends CreateLogStreamRequest, Pick<CloudWatchLogsClien
 	createResources?: boolean;
 }
 
+/**
+ * Declared here because `Config` inside the log4js module is its own type, an alias of `any`
+ */
+interface CloudwatchAppenderConfig extends Config {
+	type: "log4js-appender-cloudwatch";
+}
+
 declare module "log4js" {
 	interface Appenders {
-		CloudwatchAppender: {
-			type: "log4js-appender-cloudwatch";
-		} & Config;
+		CloudwatchAppender: CloudwatchAppenderConfig;
 	}
 }
 
@@ -264,11 +269,15 @@ export function createLogEventHandler(
 	};
 }
 
+/**
+ * The parameters after `config` are optional only for the type of `type: { configure }`
+ * in log4js, which always passes them
+ */
 export function configure(
 	config: Config,
-	layouts: log4js.LayoutsParam,
-	_findAppender: () => log4js.AppenderFunction,
-	_levels: log4js.Levels,
+	layouts?: log4js.LayoutsParam,
+	_findAppender?: () => log4js.AppenderFunction,
+	_levels?: log4js.Levels,
 ): log4js.AppenderFunction {
 	const cloudwatchClient = new CloudWatchLogs({
 		region: config.region,
@@ -287,7 +296,7 @@ export function configure(
 	let layout: log4js.LayoutFunction | undefined;
 	if (config.layout) {
 		// @ts-ignore: bad typings "config: PatternToken"
-		layout = layouts.layout(config.layout.type, config.layout);
+		layout = layouts!.layout(config.layout.type, config.layout);
 	} else {
 		layout = jsonLayout();
 	}

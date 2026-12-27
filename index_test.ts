@@ -250,6 +250,24 @@ describe("configure", () => {
 		mock.restore();
 	});
 
+	test("log4js knows the type of the config", () => {
+		const valid = {
+			...mockConfig,
+			type: "log4js-appender-cloudwatch",
+		} satisfies log4js.Appenders["CloudwatchAppender"];
+
+		// checked by typecheck:test, `any` in the module augmentation would accept it
+		// @ts-expect-error: every required option is missing
+		({ type: valid.type }) satisfies log4js.Appenders["CloudwatchAppender"];
+		// @ts-expect-error: unknown option
+		({ ...valid, batchsize: 1 }) satisfies log4js.Appenders["CloudwatchAppender"];
+	});
+
+	test("log4js accepts the appender passed as a module", () => {
+		// checked by typecheck:test, required parameters of configure would reject it
+		({ ...mockConfig, type: { configure: configure } }) satisfies log4js.Appender;
+	});
+
 	function mockClientPrototype() {
 		const proto = CloudWatchLogs.prototype as any;
 		const client = makeClient();
