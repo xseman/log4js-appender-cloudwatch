@@ -21,7 +21,7 @@ export interface Config extends CreateLogStreamRequest, Pick<CloudWatchLogsClien
 	layout?: log4js.Layout;
 	/**
 	 * Maximum number of log events to include in a single batch when sending.
-	 * Once the batch size is reached, it will be sent to CloudWatch.
+	 * CloudWatch limits each batch to 10,000 events even if this value is higher.
 	 */
 	batchSize: number;
 	/**
@@ -45,6 +45,8 @@ declare module "log4js" {
 		} & Config;
 	}
 }
+
+const MAX_LOG_EVENTS_PER_BATCH = 10_000;
 
 export class LogBuffer {
 	private _timer: NodeJS.Timeout | null;
@@ -79,7 +81,10 @@ export class LogBuffer {
 			timestamp: timestamp,
 		});
 
-		if (this._logs.length >= this._config.batchSize) {
+		if (
+			this._logs.length >= this._config.batchSize
+			|| this._logs.length >= MAX_LOG_EVENTS_PER_BATCH
+		) {
 			this.release();
 			return;
 		}
