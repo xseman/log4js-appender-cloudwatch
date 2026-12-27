@@ -21,7 +21,8 @@ export interface Config extends CreateLogStreamRequest, Pick<CloudWatchLogsClien
 	layout?: log4js.Layout;
 	/**
 	 * Maximum number of log events to include in a single batch when sending.
-	 * CloudWatch limits each batch to 10,000 events even if this value is higher.
+	 * A batch is sent earlier when it reaches the CloudWatch limit of 10,000
+	 * events or 1,048,576 bytes.
 	 */
 	batchSize: number;
 	/**
@@ -46,11 +47,15 @@ declare module "log4js" {
 	}
 }
 
+// https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutLogEvents.html
 const MAX_LOG_EVENTS_PER_BATCH = 10_000;
+const MAX_BYTES_PER_BATCH = 1_048_576;
+const OVERHEAD_BYTES_PER_LOG_EVENT = 26;
 
 export class LogBuffer {
 	private _timer: NodeJS.Timeout | null;
 	private _logs: Array<InputLogEvent>;
+	private _logsBytes: number;
 
 	constructor(
 		private _config: Config,
@@ -58,6 +63,7 @@ export class LogBuffer {
 	) {
 		this._timer = null;
 		this._logs = [];
+		this._logsBytes = 0;
 	}
 
 	/**
@@ -76,10 +82,17 @@ export class LogBuffer {
 		if (timestamp === undefined) {
 			timestamp = Date.now();
 		}
+
+		const eventBytes = Buffer.byteLength(message) + OVERHEAD_BYTES_PER_LOG_EVENT;
+		if (this._logs.length > 0 && this._logsBytes + eventBytes > MAX_BYTES_PER_BATCH) {
+			this.release();
+		}
+
 		this._logs.push({
 			message: message,
 			timestamp: timestamp,
 		});
+		this._logsBytes += eventBytes;
 
 		if (
 			this._logs.length >= this._config.batchSize
@@ -107,6 +120,7 @@ export class LogBuffer {
 		}
 		this._onReleaseCallback([...this._logs]);
 		this._logs = [];
+		this._logsBytes = 0;
 	}
 }
 
@@ -233,11 +247,20 @@ export function createLogEventHandler(
 	config: Config,
 ): LogBuffer["_onReleaseCallback"] {
 	return function handleLogRelease(logEventBatch: InputLogEvent[]): void {
-		cloudwatchClient.putLogEvents({
-			logEvents: logEventBatch,
-			logGroupName: config.logGroupName,
-			logStreamName: config.logStreamName,
-		});
+		cloudwatchClient
+			.putLogEvents({
+				logEvents: logEventBatch,
+				logGroupName: config.logGroupName,
+				logStreamName: config.logStreamName,
+			})
+			.catch((error) => {
+				// NOTE: an unhandled rejection would terminate the application, and
+				// logging through log4js would feed the error back to this appender
+				console.error(
+					`log4js-appender-cloudwatch - failed to send ${logEventBatch.length} log events`,
+					error,
+				);
+			});
 	};
 }
 

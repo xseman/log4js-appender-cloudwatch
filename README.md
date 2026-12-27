@@ -33,26 +33,28 @@ npm install log4js-appender-cloudwatch
 
 ```plain
 logs:PutLogEvents
+logs:DescribeLogGroups
+logs:DescribeLogStreams
 ```
 
-**To enable the appender to create a group and log stream in AWS, adition roleare
-required.**
+**Required with `createResources`, when the appender creates the log group and
+stream.**
 
 ```plain
 logs:PutLogEvents
 logs:CreateLogGroup
 logs:CreateLogStream
-logs:DescribeLogStreams
-logs:DescribeLogGroups
 ```
 
-**Reqired for testing.**
+**Required for testing.**
 
 To run tests, create `.env` with AWS access and secret keys.
 
 ```plain
 logs:PutLogEvents
 logs:GetLogEvents
+logs:DescribeLogGroups
+logs:DescribeLogStreams
 ```
 
 ```json
@@ -62,7 +64,9 @@ logs:GetLogEvents
 		{
 			"Action": [
 				"logs:PutLogEvents",
-				"logs:GetLogEvents"
+				"logs:GetLogEvents",
+				"logs:DescribeLogGroups",
+				"logs:DescribeLogStreams"
 			],
 			"Effect": "Allow",
 			"Resource": "*"
@@ -131,8 +135,9 @@ _Required_\
 Type: `number`
 
 Maximum number of log events to include in a single batch when sending. Once the
-batch size is reached, it will be sent to CloudWatch. Values above 10,000 are
-capped at the [CloudWatch limit of 10,000 events per request](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutLogEvents.html).
+batch size is reached, it will be sent to CloudWatch. A batch is sent earlier
+when it reaches the [CloudWatch limit](https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_PutLogEvents.html)
+of 10,000 events or 1,048,576 bytes per request.
 
 ### bufferTimeout
 
