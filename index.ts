@@ -247,11 +247,20 @@ export function createLogEventHandler(
 	config: Config,
 ): LogBuffer["_onReleaseCallback"] {
 	return function handleLogRelease(logEventBatch: InputLogEvent[]): void {
-		cloudwatchClient.putLogEvents({
-			logEvents: logEventBatch,
-			logGroupName: config.logGroupName,
-			logStreamName: config.logStreamName,
-		});
+		cloudwatchClient
+			.putLogEvents({
+				logEvents: logEventBatch,
+				logGroupName: config.logGroupName,
+				logStreamName: config.logStreamName,
+			})
+			.catch((error) => {
+				// NOTE: an unhandled rejection would terminate the application, and
+				// logging through log4js would feed the error back to this appender
+				console.error(
+					`log4js-appender-cloudwatch - failed to send ${logEventBatch.length} log events`,
+					error,
+				);
+			});
 	};
 }
 

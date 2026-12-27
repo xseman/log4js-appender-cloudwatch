@@ -212,6 +212,25 @@ describe("createLogEventHandler", () => {
 			logStreamName: "stream",
 		});
 	});
+
+	test("reports a rejected batch instead of leaving the rejection unhandled", async () => {
+		const consoleError = spyOn(console, "error").mockImplementation(() => {});
+		const error = new Error("Upload too large");
+		const client = makeClient({
+			putLogEvents: async () => {
+				throw error;
+			},
+		});
+
+		createLogEventHandler(client as any, mockConfig)([{ message: "a", timestamp: 1 }]);
+		await sleep(0);
+
+		expect(consoleError).toHaveBeenCalledWith(
+			"log4js-appender-cloudwatch - failed to send 1 log events",
+			error,
+		);
+		consoleError.mockRestore();
+	});
 });
 
 describe("ConfigError", () => {
