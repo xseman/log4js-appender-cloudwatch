@@ -54,6 +54,24 @@ describe("LogBuffer", () => {
 		expect(released[0]).toHaveLength(5);
 	});
 
+	test("should start a new batch after 10,000 events even with a larger batch size", () => {
+		const released: Array<InputLogEvent[]> = [];
+		const config = { ...logbufferConfig, batchSize: 20_000 };
+		const logbuffer = new LogBuffer(config, (logs) => released.push(logs));
+
+		for (let i = 0; i < 10_000; i++) {
+			logbuffer.push(`log message ${i}`);
+		}
+		expect(released).toHaveLength(1);
+		expect(released[0]).toHaveLength(10_000);
+		expect(released[0][9_999].message).toBe("log message 9999");
+
+		logbuffer.push("next batch", 123);
+		logbuffer.release();
+		expect(released).toHaveLength(2);
+		expect(released[1]).toEqual([{ message: "next batch", timestamp: 123 }]);
+	});
+
 	test("should release logs when buffer timeout is reached", async () => {
 		const released: Array<InputLogEvent[]> = [];
 		const logbuffer = new LogBuffer(logbufferConfig, (logs) => released.push(logs));
