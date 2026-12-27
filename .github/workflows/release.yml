@@ -36,21 +36,23 @@ jobs:
             - if: ${{ github.event.inputs.publish-release == 'true' || steps.release.outputs.release_created }}
               uses: actions/checkout@v7
 
+            # No registry-url: it makes setup-node write an .npmrc with a placeholder
+            # NODE_AUTH_TOKEN, which npm would use instead of exchanging the OIDC token.
             - if: ${{ github.event.inputs.publish-release == 'true' || steps.release.outputs.release_created }}
               uses: actions/setup-node@v7
               with:
                   node-version: 24
-                  registry-url: "https://registry.npmjs.org"
 
             - if: ${{ github.event.inputs.publish-release == 'true' || steps.release.outputs.release_created }}
               uses: oven-sh/setup-bun@v2
               with:
                   bun-version: latest
 
+            # Authentication comes from the OIDC token, so no npm token is needed.
+            # The trusted publisher on npmjs.com must name this workflow file.
             - if: ${{ github.event.inputs.publish-release == 'true' || steps.release.outputs.release_created }}
-              env:
-                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
               run: >
+                  npm install -g npm@latest &&
                   bun install --frozen-lockfile &&
                   bun run build &&
                   npm publish --provenance --access public
