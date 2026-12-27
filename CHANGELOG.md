@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.6.1](https://github.com/xseman/log4js-appender-cloudwatch/compare/v0.6.0...v0.6.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* cap CloudWatch batches at 10,000 log events ([#25](https://github.com/xseman/log4js-appender-cloudwatch/issues/25)) ([c72d691](https://github.com/xseman/log4js-appender-cloudwatch/commit/c72d691caa85ce87708a1579b675f2335a9cee11))
+* keep batches within the CloudWatch size limit, report rejected requests ([#26](https://github.com/xseman/log4js-appender-cloudwatch/issues/26)) ([b85dfa4](https://github.com/xseman/log4js-appender-cloudwatch/commit/b85dfa4fca7346034c4c43d9cf24c35f70a50e84))
+* ship types that resolve without dev dependencies ([#24](https://github.com/xseman/log4js-appender-cloudwatch/issues/24)) ([97de406](https://github.com/xseman/log4js-appender-cloudwatch/commit/97de4066246c0ea41056e6f23b2f8b224760ba68))
+
+
+### Maintenance
+
+* bump xseman/coverage to v0.4.1 ([#23](https://github.com/xseman/log4js-appender-cloudwatch/issues/23)) ([7fe8a9c](https://github.com/xseman/log4js-appender-cloudwatch/commit/7fe8a9c290c6fb38f084e250a7cf124e9d892fbf))
+* install and run scripts with bun ([3746a29](https://github.com/xseman/log4js-appender-cloudwatch/commit/3746a299bbb20a236b65ac3fcd0b828c51f1201b))
+* move to Bun 1.5 and TypeScript 7.1.2 ([#21](https://github.com/xseman/log4js-appender-cloudwatch/issues/21)) ([3d3685f](https://github.com/xseman/log4js-appender-cloudwatch/commit/3d3685fec87d621142df63467bf0c58b6f77e1ed))
+* run quality checks on pull_request, upgrade actions ([#22](https://github.com/xseman/log4js-appender-cloudwatch/issues/22)) ([ce4d2a0](https://github.com/xseman/log4js-appender-cloudwatch/commit/ce4d2a0ed8afa5450852382238b639065f95e8fa))
+
+
+### Tests
+
+* run tests with bun ([#19](https://github.com/xseman/log4js-appender-cloudwatch/issues/19)) ([b6fa8a3](https://github.com/xseman/log4js-appender-cloudwatch/commit/b6fa8a3fad1255ff1f3bdae96b1304603537f877))
+
 ## [0.6.0](https://github.com/xseman/log4js-appender-cloudwatch/compare/v0.5.0...v0.6.0) (2024-12-22)
 
 
