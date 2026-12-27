@@ -33,28 +33,25 @@ jobs:
             cancel-in-progress: false
         steps:
             - uses: actions/checkout@v7
-            - uses: actions/setup-node@v7
-              with:
-                  node-version-file: ".nvmrc"
             - uses: oven-sh/setup-bun@v2
               with:
                   bun-version: latest
 
             - name: install dependencies
               run: |
-                  npm install --silent
+                  bun install --frozen-lockfile
 
             - name: typecheck
               run: |
-                  npm run typecheck
-                  npm run typecheck:test
+                  bun run typecheck
+                  bun run typecheck:test
 
             - name: test
               env:
                   ACCESSKEY_ID: ${{ secrets.ACCESSKEY_ID }}
                   SECRET_ACCESS_KEY: ${{ secrets.SECRET_ACCESS_KEY }}
               run: |
-                  npm test
+                  bun run test
 
             - name: Coverage report
               if: (github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--')) || github.event_name == 'workflow_dispatch'
@@ -69,9 +66,9 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
-            - uses: actions/setup-node@v7
+            - uses: oven-sh/setup-bun@v2
               with:
-                  node-version-file: ".nvmrc"
+                  bun-version: latest
             - run: |
-                  npm install --silent
-                  npm run fmt:check
+                  bun install --frozen-lockfile
+                  bun run fmt:check

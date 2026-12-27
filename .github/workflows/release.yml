@@ -39,13 +39,18 @@ jobs:
             - if: ${{ github.event.inputs.publish-release == 'true' || steps.release.outputs.release_created }}
               uses: actions/setup-node@v7
               with:
-                  node-version-file: ".nvmrc"
+                  node-version: 24
                   registry-url: "https://registry.npmjs.org"
+
+            - if: ${{ github.event.inputs.publish-release == 'true' || steps.release.outputs.release_created }}
+              uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: latest
 
             - if: ${{ github.event.inputs.publish-release == 'true' || steps.release.outputs.release_created }}
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
               run: >
-                  npm ci &&
-                  npm run build &&
+                  bun install --frozen-lockfile &&
+                  bun run build &&
                   npm publish --provenance --access public
