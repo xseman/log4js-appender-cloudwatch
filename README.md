@@ -33,26 +33,28 @@ npm install log4js-appender-cloudwatch
 
 ```plain
 logs:PutLogEvents
+logs:DescribeLogGroups
+logs:DescribeLogStreams
 ```
 
-**To enable the appender to create a group and log stream in AWS, adition roleare
-required.**
+**Required with `createResources`, when the appender creates the log group and
+stream.**
 
 ```plain
 logs:PutLogEvents
 logs:CreateLogGroup
 logs:CreateLogStream
-logs:DescribeLogStreams
-logs:DescribeLogGroups
 ```
 
-**Reqired for testing.**
+**Required for testing.**
 
 To run tests, create `.env` with AWS access and secret keys.
 
 ```plain
 logs:PutLogEvents
 logs:GetLogEvents
+logs:DescribeLogGroups
+logs:DescribeLogStreams
 ```
 
 ```json
@@ -62,7 +64,9 @@ logs:GetLogEvents
 		{
 			"Action": [
 				"logs:PutLogEvents",
-				"logs:GetLogEvents"
+				"logs:GetLogEvents",
+				"logs:DescribeLogGroups",
+				"logs:DescribeLogStreams"
 			],
 			"Effect": "Allow",
 			"Resource": "*"
