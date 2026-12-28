@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.2](https://github.com/xseman/log4js-appender-cloudwatch/compare/v0.6.1...v0.6.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* type check the appender config ([2bc545e](https://github.com/xseman/log4js-appender-cloudwatch/commit/2bc545e588f88aadd1061932a2d3b21f0e6c2d67))
+
+
+### Maintenance
+
+* publish via npm trusted publishing ([#27](https://github.com/xseman/log4js-appender-cloudwatch/issues/27)) ([4bb9ce8](https://github.com/xseman/log4js-appender-cloudwatch/commit/4bb9ce80c3128805ae889e550493f3ea7030f63e))
+
 ## [0.6.1](https://github.com/xseman/log4js-appender-cloudwatch/compare/v0.6.0...v0.6.1) (2026-12-27)
 
 
