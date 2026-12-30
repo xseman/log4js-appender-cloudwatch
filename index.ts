@@ -173,8 +173,7 @@ export class CloudwatchAppender {
 
 	/**
 	 * Verifies that the configured log groups and streams exist in CloudWatch.
-	 *
-	 * @throws {ConfigError} If log group/stream doesn't exist or credentials are invalid
+	 * A failed stream check is reported with `console.error`, it doesn't stop the application.
 	 */
 	private initializeLogGroups(): void {
 		this._cloudwatchClient
@@ -210,14 +209,15 @@ export class CloudwatchAppender {
 			})
 			.catch((error) => {
 				if (error instanceof UnrecognizedClientException) {
-					throw new ConfigError("Invalid credentials");
+					error = new ConfigError("Invalid credentials", error);
 				}
 
-				if (error instanceof ResourceNotFoundException) {
-					// TODO: handle error
-				}
-
-				throw error;
+				// NOTE: nothing can await this check, rethrowing would be an unhandled
+				// rejection and terminate the application
+				console.error(
+					"log4js-appender-cloudwatch - failed to verify the log stream",
+					error,
+				);
 			});
 	}
 
