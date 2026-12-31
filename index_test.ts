@@ -218,6 +218,30 @@ describe("CloudwatchAppender", () => {
 		expect(client.describeLogGroups).not.toHaveBeenCalled();
 	});
 
+	test("reports a failed creation unless the resource already exists", async () => {
+		const consoleError = spyOn(console, "error").mockImplementation(() => {});
+		const exists = new ResourceAlreadyExistsException({ message: "exists", $metadata: {} });
+		const denied = new Error("AccessDeniedException");
+		const config: Config = { ...mockConfig, createResources: true };
+
+		for (const error of [exists, denied]) {
+			const reject = async () => {
+				throw error;
+			};
+			const client = makeClient({ createLogGroup: reject, createLogStream: reject });
+			new CloudwatchAppender(config, jsonLayout(), noopBuffer, client as any);
+			await sleep(10);
+		}
+
+		const reported = consoleError.mock.calls;
+		consoleError.mockRestore();
+
+		expect(reported).toEqual([
+			["log4js-appender-cloudwatch - failed to create the log group", denied],
+			["log4js-appender-cloudwatch - failed to create the log stream", denied],
+		]);
+	});
+
 	test("formats and buffers logging events", async () => {
 		const released: Array<InputLogEvent[]> = [];
 		const buffer = new LogBuffer(mockConfig, (logs) => released.push(logs));

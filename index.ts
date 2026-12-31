@@ -145,7 +145,8 @@ export class CloudwatchAppender {
 
 	/**
 	 * Creates log groups and streams in CloudWatch if they don't exist.
-	 * If resources already exist, the creation requests are silently ignored.
+	 * If resources already exist, the creation requests are silently ignored,
+	 * any other error is reported with `console.error`.
 	 */
 	private createLogGroups(): void {
 		this._cloudwatchClient
@@ -154,8 +155,13 @@ export class CloudwatchAppender {
 			})
 			.catch((error) => {
 				if (error instanceof ResourceAlreadyExistsException) {
-					// NOTE: continue, nothing to do
+					return;
 				}
+
+				console.error(
+					"log4js-appender-cloudwatch - failed to create the log group",
+					error,
+				);
 			})
 			.finally(() => {
 				this._cloudwatchClient
@@ -165,8 +171,13 @@ export class CloudwatchAppender {
 					})
 					.catch((error) => {
 						if (error instanceof ResourceAlreadyExistsException) {
-							// NOTE: continue, nothing to do
+							return;
 						}
+
+						console.error(
+							"log4js-appender-cloudwatch - failed to create the log stream",
+							error,
+						);
 					});
 			});
 	}
