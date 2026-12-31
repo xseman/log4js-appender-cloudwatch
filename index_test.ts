@@ -14,6 +14,7 @@ import {
 	type InputLogEvent,
 	type PutLogEventsRequest,
 	ResourceAlreadyExistsException,
+	UnrecognizedClientException,
 } from "@aws-sdk/client-cloudwatch-logs";
 import log4js from "log4js";
 import { levels } from "log4js";
@@ -156,6 +157,30 @@ describe("CloudwatchAppender", () => {
 			logStreamNamePrefix: "stream",
 		});
 		expect(client.createLogGroup).not.toHaveBeenCalled();
+	});
+
+	test("reports a failed check on start instead of leaving the rejection unhandled", async () => {
+		const consoleError = spyOn(console, "error").mockImplementation(() => {});
+		const invalidToken = new UnrecognizedClientException({ message: "invalid", $metadata: {} });
+		const refused = new Error("connect ECONNREFUSED");
+
+		for (const error of [invalidToken, refused]) {
+			const reject = async () => {
+				throw error;
+			};
+			const client = makeClient({ describeLogGroups: reject, describeLogStreams: reject });
+			new CloudwatchAppender(mockConfig, jsonLayout(), noopBuffer, client as any);
+			await sleep(0);
+		}
+
+		const reported = consoleError.mock.calls.map(([, error]) => error);
+		consoleError.mockRestore();
+
+		expect(reported).toHaveLength(2);
+		expect(reported[0]).toBeInstanceOf(ConfigError);
+		expect(reported[0].message).toBe("Invalid credentials");
+		expect(reported[0].cause).toBe(invalidToken);
+		expect(reported[1]).toBe(refused);
 	});
 
 	test("creates log stream even when the log group already exists", async () => {
