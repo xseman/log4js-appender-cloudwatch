@@ -4,7 +4,6 @@ import {
 	type CreateLogStreamRequest,
 	type InputLogEvent,
 	ResourceAlreadyExistsException,
-	ResourceNotFoundException,
 	UnrecognizedClientException,
 } from "@aws-sdk/client-cloudwatch-logs";
 import { layout as jsonLayout } from "log4js-layout-json";
@@ -139,13 +138,14 @@ export class CloudwatchAppender {
 		if (this._config.createResources) {
 			this.createLogGroups();
 		} else {
-			this.initializeLogGroups();
+			this.verifyLogStream();
 		}
 	}
 
 	/**
 	 * Creates log groups and streams in CloudWatch if they don't exist.
-	 * If resources already exist, the creation requests are silently ignored.
+	 * If resources already exist, the creation requests are silently ignored,
+	 * any other error is reported with `console.error`.
 	 */
 	private createLogGroups(): void {
 		this._cloudwatchClient
@@ -154,8 +154,13 @@ export class CloudwatchAppender {
 			})
 			.catch((error) => {
 				if (error instanceof ResourceAlreadyExistsException) {
-					// NOTE: continue, nothing to do
+					return;
 				}
+
+				console.error(
+					"log4js-appender-cloudwatch - failed to create the log group",
+					error,
+				);
 			})
 			.finally(() => {
 				this._cloudwatchClient
@@ -165,46 +170,35 @@ export class CloudwatchAppender {
 					})
 					.catch((error) => {
 						if (error instanceof ResourceAlreadyExistsException) {
-							// NOTE: continue, nothing to do
+							return;
 						}
+
+						console.error(
+							"log4js-appender-cloudwatch - failed to create the log stream",
+							error,
+						);
 					});
 			});
 	}
 
 	/**
-	 * Verifies that the configured log groups and streams exist in CloudWatch.
-	 * A failed stream check is reported with `console.error`, it doesn't stop the application.
+	 * Verifies that the configured log stream exists in CloudWatch, a missing log
+	 * group fails the same request. A failed check is reported with `console.error`,
+	 * it doesn't stop the application.
 	 */
-	private initializeLogGroups(): void {
-		this._cloudwatchClient
-			.describeLogGroups({
-				logGroupNamePrefix: this._config.logGroupName,
-			})
-			.then((group) => {
-				if (group.logGroups?.length === 0) {
-					throw new ConfigError("Log group doesn't exist");
-				}
-			})
-			.catch((error) => {
-				if (error instanceof ResourceNotFoundException) {
-					// TODO: handle error
-				}
-			});
-
+	private verifyLogStream(): void {
 		this._cloudwatchClient
 			.describeLogStreams({
 				logGroupName: this._config.logGroupName,
 				logStreamNamePrefix: this._config.logStreamName,
 			})
 			.then((streams) => {
-				if (streams.logStreams?.length) {
-					const streamExists = streams
-						.logStreams
-						.find((s) => s.logStreamName === this._config.logStreamName);
+				const streamExists = streams
+					.logStreams
+					?.some((s) => s.logStreamName === this._config.logStreamName);
 
-					if (!streamExists) {
-						throw new ConfigError("Stream name doesn't exist");
-					}
+				if (!streamExists) {
+					throw new ConfigError("Stream name doesn't exist");
 				}
 			})
 			.catch((error) => {

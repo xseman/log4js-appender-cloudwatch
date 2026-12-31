@@ -130,9 +130,6 @@ function makeClient(overrides: Record<string, (input: any) => Promise<unknown>> 
 	const client = {
 		createLogGroup: mock(async (_input: any): Promise<unknown> => ({})),
 		createLogStream: mock(async (_input: any): Promise<unknown> => ({})),
-		describeLogGroups: mock(async (_input: any): Promise<unknown> => ({
-			logGroups: [{ logGroupName: "group" }],
-		})),
 		describeLogStreams: mock(async (_input: any): Promise<unknown> => ({
 			logStreams: [{ logStreamName: "stream" }],
 		})),
@@ -146,12 +143,11 @@ function makeClient(overrides: Record<string, (input: any) => Promise<unknown>> 
 describe("CloudwatchAppender", () => {
 	const noopBuffer = new LogBuffer(mockConfig, () => {});
 
-	test("verifies log group and stream on start", async () => {
+	test("verifies log stream on start", async () => {
 		const client = makeClient();
 		new CloudwatchAppender(mockConfig, jsonLayout(), noopBuffer, client as any);
 		await sleep(0);
 
-		expect(client.describeLogGroups).toHaveBeenCalledWith({ logGroupNamePrefix: "group" });
 		expect(client.describeLogStreams).toHaveBeenCalledWith({
 			logGroupName: "group",
 			logStreamNamePrefix: "stream",
@@ -168,7 +164,7 @@ describe("CloudwatchAppender", () => {
 			const reject = async () => {
 				throw error;
 			};
-			const client = makeClient({ describeLogGroups: reject, describeLogStreams: reject });
+			const client = makeClient({ describeLogStreams: reject });
 			new CloudwatchAppender(mockConfig, jsonLayout(), noopBuffer, client as any);
 			await sleep(0);
 		}
@@ -181,6 +177,23 @@ describe("CloudwatchAppender", () => {
 		expect(reported[0].message).toBe("Invalid credentials");
 		expect(reported[0].cause).toBe(invalidToken);
 		expect(reported[1]).toBe(refused);
+	});
+
+	test("reports a missing log stream even when no stream matches the prefix", async () => {
+		const consoleError = spyOn(console, "error").mockImplementation(() => {});
+
+		for (const logStreams of [[], [{ logStreamName: "stream-2" }]]) {
+			const client = makeClient({
+				describeLogStreams: async () => ({ logStreams: logStreams }),
+			});
+			new CloudwatchAppender(mockConfig, jsonLayout(), noopBuffer, client as any);
+			await sleep(0);
+		}
+
+		const reported = consoleError.mock.calls.map(([, error]) => error.message);
+		consoleError.mockRestore();
+
+		expect(reported).toEqual(["Stream name doesn't exist", "Stream name doesn't exist"]);
 	});
 
 	test("creates log stream even when the log group already exists", async () => {
@@ -198,7 +211,31 @@ describe("CloudwatchAppender", () => {
 			logGroupName: "group",
 			logStreamName: "stream",
 		});
-		expect(client.describeLogGroups).not.toHaveBeenCalled();
+		expect(client.describeLogStreams).not.toHaveBeenCalled();
+	});
+
+	test("reports a failed creation unless the resource already exists", async () => {
+		const consoleError = spyOn(console, "error").mockImplementation(() => {});
+		const exists = new ResourceAlreadyExistsException({ message: "exists", $metadata: {} });
+		const denied = new Error("AccessDeniedException");
+		const config: Config = { ...mockConfig, createResources: true };
+
+		for (const error of [exists, denied]) {
+			const reject = async () => {
+				throw error;
+			};
+			const client = makeClient({ createLogGroup: reject, createLogStream: reject });
+			new CloudwatchAppender(config, jsonLayout(), noopBuffer, client as any);
+			await sleep(10);
+		}
+
+		const reported = consoleError.mock.calls;
+		consoleError.mockRestore();
+
+		expect(reported).toEqual([
+			["log4js-appender-cloudwatch - failed to create the log group", denied],
+			["log4js-appender-cloudwatch - failed to create the log stream", denied],
+		]);
 	});
 
 	test("formats and buffers logging events", async () => {
@@ -296,7 +333,6 @@ describe("configure", () => {
 	function mockClientPrototype() {
 		const proto = CloudWatchLogs.prototype as any;
 		const client = makeClient();
-		spyOn(proto, "describeLogGroups").mockImplementation(client.describeLogGroups);
 		spyOn(proto, "describeLogStreams").mockImplementation(client.describeLogStreams);
 		spyOn(proto, "putLogEvents").mockImplementation(client.putLogEvents);
 

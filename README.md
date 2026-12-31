@@ -33,7 +33,6 @@ npm install log4js-appender-cloudwatch
 
 ```plain
 logs:PutLogEvents
-logs:DescribeLogGroups
 logs:DescribeLogStreams
 ```
 
@@ -53,7 +52,6 @@ To run tests, create `.env` with AWS access and secret keys.
 ```plain
 logs:PutLogEvents
 logs:GetLogEvents
-logs:DescribeLogGroups
 logs:DescribeLogStreams
 ```
 
@@ -65,7 +63,6 @@ logs:DescribeLogStreams
 			"Action": [
 				"logs:PutLogEvents",
 				"logs:GetLogEvents",
-				"logs:DescribeLogGroups",
 				"logs:DescribeLogStreams"
 			],
 			"Effect": "Allow",
