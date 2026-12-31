@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.3](https://github.com/xseman/log4js-appender-cloudwatch/compare/v0.6.2...v0.6.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* don't crash the application when the startup check fails ([#29](https://github.com/xseman/log4js-appender-cloudwatch/issues/29)) ([f02e37d](https://github.com/xseman/log4js-appender-cloudwatch/commit/f02e37dc38a5e0bda804e84a74233aa7d367b414)), refs [#11](https://github.com/xseman/log4js-appender-cloudwatch/issues/11)
+* report a missing log stream and failed resource creation ([#31](https://github.com/xseman/log4js-appender-cloudwatch/issues/31)) ([29e742a](https://github.com/xseman/log4js-appender-cloudwatch/commit/29e742a694134b7a0a3c1d4af26d61d57322102e))
+
 ## [0.6.2](https://github.com/xseman/log4js-appender-cloudwatch/compare/v0.6.1...v0.6.2) (2026-12-27)
 
 
