@@ -4,7 +4,6 @@ import {
 	type CreateLogStreamRequest,
 	type InputLogEvent,
 	ResourceAlreadyExistsException,
-	ResourceNotFoundException,
 	UnrecognizedClientException,
 } from "@aws-sdk/client-cloudwatch-logs";
 import { layout as jsonLayout } from "log4js-layout-json";
@@ -139,7 +138,7 @@ export class CloudwatchAppender {
 		if (this._config.createResources) {
 			this.createLogGroups();
 		} else {
-			this.initializeLogGroups();
+			this.verifyLogStream();
 		}
 	}
 
@@ -183,25 +182,11 @@ export class CloudwatchAppender {
 	}
 
 	/**
-	 * Verifies that the configured log groups and streams exist in CloudWatch.
-	 * A failed stream check is reported with `console.error`, it doesn't stop the application.
+	 * Verifies that the configured log stream exists in CloudWatch, a missing log
+	 * group fails the same request. A failed check is reported with `console.error`,
+	 * it doesn't stop the application.
 	 */
-	private initializeLogGroups(): void {
-		this._cloudwatchClient
-			.describeLogGroups({
-				logGroupNamePrefix: this._config.logGroupName,
-			})
-			.then((group) => {
-				if (group.logGroups?.length === 0) {
-					throw new ConfigError("Log group doesn't exist");
-				}
-			})
-			.catch((error) => {
-				if (error instanceof ResourceNotFoundException) {
-					// TODO: handle error
-				}
-			});
-
+	private verifyLogStream(): void {
 		this._cloudwatchClient
 			.describeLogStreams({
 				logGroupName: this._config.logGroupName,

@@ -130,9 +130,6 @@ function makeClient(overrides: Record<string, (input: any) => Promise<unknown>> 
 	const client = {
 		createLogGroup: mock(async (_input: any): Promise<unknown> => ({})),
 		createLogStream: mock(async (_input: any): Promise<unknown> => ({})),
-		describeLogGroups: mock(async (_input: any): Promise<unknown> => ({
-			logGroups: [{ logGroupName: "group" }],
-		})),
 		describeLogStreams: mock(async (_input: any): Promise<unknown> => ({
 			logStreams: [{ logStreamName: "stream" }],
 		})),
@@ -146,12 +143,11 @@ function makeClient(overrides: Record<string, (input: any) => Promise<unknown>> 
 describe("CloudwatchAppender", () => {
 	const noopBuffer = new LogBuffer(mockConfig, () => {});
 
-	test("verifies log group and stream on start", async () => {
+	test("verifies log stream on start", async () => {
 		const client = makeClient();
 		new CloudwatchAppender(mockConfig, jsonLayout(), noopBuffer, client as any);
 		await sleep(0);
 
-		expect(client.describeLogGroups).toHaveBeenCalledWith({ logGroupNamePrefix: "group" });
 		expect(client.describeLogStreams).toHaveBeenCalledWith({
 			logGroupName: "group",
 			logStreamNamePrefix: "stream",
@@ -168,7 +164,7 @@ describe("CloudwatchAppender", () => {
 			const reject = async () => {
 				throw error;
 			};
-			const client = makeClient({ describeLogGroups: reject, describeLogStreams: reject });
+			const client = makeClient({ describeLogStreams: reject });
 			new CloudwatchAppender(mockConfig, jsonLayout(), noopBuffer, client as any);
 			await sleep(0);
 		}
@@ -215,7 +211,7 @@ describe("CloudwatchAppender", () => {
 			logGroupName: "group",
 			logStreamName: "stream",
 		});
-		expect(client.describeLogGroups).not.toHaveBeenCalled();
+		expect(client.describeLogStreams).not.toHaveBeenCalled();
 	});
 
 	test("reports a failed creation unless the resource already exists", async () => {
@@ -337,7 +333,6 @@ describe("configure", () => {
 	function mockClientPrototype() {
 		const proto = CloudWatchLogs.prototype as any;
 		const client = makeClient();
-		spyOn(proto, "describeLogGroups").mockImplementation(client.describeLogGroups);
 		spyOn(proto, "describeLogStreams").mockImplementation(client.describeLogStreams);
 		spyOn(proto, "putLogEvents").mockImplementation(client.putLogEvents);
 
