@@ -197,14 +197,12 @@ export class CloudwatchAppender {
 				logStreamNamePrefix: this._config.logStreamName,
 			})
 			.then((streams) => {
-				if (streams.logStreams?.length) {
-					const streamExists = streams
-						.logStreams
-						.find((s) => s.logStreamName === this._config.logStreamName);
+				const streamExists = streams
+					.logStreams
+					?.some((s) => s.logStreamName === this._config.logStreamName);
 
-					if (!streamExists) {
-						throw new ConfigError("Stream name doesn't exist");
-					}
+				if (!streamExists) {
+					throw new ConfigError("Stream name doesn't exist");
 				}
 			})
 			.catch((error) => {

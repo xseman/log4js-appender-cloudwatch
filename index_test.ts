@@ -183,6 +183,23 @@ describe("CloudwatchAppender", () => {
 		expect(reported[1]).toBe(refused);
 	});
 
+	test("reports a missing log stream even when no stream matches the prefix", async () => {
+		const consoleError = spyOn(console, "error").mockImplementation(() => {});
+
+		for (const logStreams of [[], [{ logStreamName: "stream-2" }]]) {
+			const client = makeClient({
+				describeLogStreams: async () => ({ logStreams: logStreams }),
+			});
+			new CloudwatchAppender(mockConfig, jsonLayout(), noopBuffer, client as any);
+			await sleep(0);
+		}
+
+		const reported = consoleError.mock.calls.map(([, error]) => error.message);
+		consoleError.mockRestore();
+
+		expect(reported).toEqual(["Stream name doesn't exist", "Stream name doesn't exist"]);
+	});
+
 	test("creates log stream even when the log group already exists", async () => {
 		const client = makeClient({
 			createLogGroup: async () => {
